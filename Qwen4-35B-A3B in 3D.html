@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qwen4-35B-A3B in 3D</title>
+<meta name="claude:search" content="Interactive 3D explorer of the Qwen4-35B-A3B neural network architecture. Orbit the model, click a part to open it into smaller parts, collapse it again, or follow a guided tour. Each part shows its purpose, formula, shapes and parameter count beside a collapsible component tree. Also known as an LLM or transformer visualizer, exploded view, model diagram.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#121315,#f0f1f3);--soft:light-dark(#54585f,#a4a9b1);--panel:light-dark(#fff,#1d1f22);--line:light-dark(#d0d3d7,#35383d);--hot:#ff4f00;--hot-ink:light-dark(#b93900,#ff8a55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:minmax(0,1fr)}
+@media(max-width:859px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,52fr) minmax(0,48fr)}}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+#stage{position:relative;overflow:hidden}
+#stage canvas{position:absolute;inset:0;display:block;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+#head{position:absolute;left:20px;top:16px;right:20px;pointer-events:none;z-index:3}
+h1{font-size:clamp(22px,3vw,34px);line-height:1.05;font-weight:500;margin:0;letter-spacing:-.02em}
+#head p{margin:6px 0 0;color:var(--soft);font-size:14px;max-width:44ch}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels button{position:absolute;left:0;top:0;pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:5px;font-size:13px;line-height:1.2;padding:4px 8px;white-space:nowrap;will-change:transform}
+#labels button.on{background:var(--hot);border-color:var(--hot);color:#121315;font-weight:600}
+#tools{position:absolute;left:16px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap;z-index:3}
+#tools button,#nav button,#fold{min-height:44px;padding:0 14px;border-radius:7px;background:var(--panel);border:1px solid var(--line);font-size:14px;font-weight:500}
+#tools button:hover,#nav button:hover,#fold:hover{border-color:var(--ink)}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);text-align:center;padding:40px}
+@media(max-width:859px){#head p{display:none}#head{left:16px;top:12px}#tools{bottom:10px}#tools button{padding:0 11px}}
+</style>
+<main id="stage">
+  <div id="wait">Loading the 3D view…</div>
+  <div id="labels"></div>
+  <div id="head"><h1>Qwen4-35B-A3B in 3D</h1><p>Drag to turn, scroll or pinch to zoom. Click a part to open it, and use Close or the tree to fold it up.</p></div>
+  <div id="tools"><button id="home">Whole model</button><button id="up">Up one level</button><button id="flow" aria-pressed="true">Pause flow</button></div>
+</main>
+<style>
+#panel{background:var(--panel);display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,42%);border-left:1px solid var(--line)}
+#info{overflow:auto;padding:18px 20px}
+#crumbs{display:flex;flex-wrap:wrap;gap:0 6px;font-size:13px;color:var(--soft)}
+#crumbs button{padding:4px 0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+h2{font-size:25px;line-height:1.1;font-weight:500;letter-spacing:-.015em;margin:6px 0 10px;display:flex;gap:10px;align-items:baseline}
+h2 i{width:14px;height:14px;border-radius:3px;flex:none}
+#info p{margin:0 0 12px}
+#eq{background:var(--bg);border-radius:7px;padding:10px 12px;margin:0 0 12px;overflow-x:auto;white-space:pre;font-size:15px;line-height:1.65}
+#eq:empty,#pic:empty{display:none}
+dl{margin:0 0 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;font-size:14px}
+dt,dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}dt{color:var(--soft)}dd{text-align:end;font-weight:500;font-variant-numeric:tabular-nums}
+#pic{font-size:14px;color:var(--soft)}
+#nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 20px;border-block:1px solid var(--line)}
+#nav span{text-align:center;font-size:13px;color:var(--soft);line-height:1.3}
+#nav #next{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#tree{overflow:auto;padding:8px 12px 24px}
+#tree ul{list-style:none;margin:0;padding:0 0 0 18px}#tree>ul{padding:0}
+#tree .r{display:flex;align-items:center}
+#tree .r button{min-height:34px;font-size:14px}
+#tree .t{width:30px;flex:none;text-align:center;color:var(--soft);font-size:18px;line-height:1}
+#tree .n{flex:1;display:flex;gap:9px;align-items:center;border-radius:6px;padding:2px 8px}
+#tree .n:hover{background:var(--bg)}
+#tree .n[aria-current]{background:var(--hot);color:#121315;font-weight:600}
+#tree .n i{width:10px;height:10px;border-radius:2px;flex:none}
+@media(max-width:859px){#panel{display:flex;flex-direction:column;overflow:auto;border-left:0;border-top:1px solid var(--line)}#info,#tree{overflow:visible;flex:none}#nav{position:sticky;top:0;order:-1;background:var(--panel);border-top:0;z-index:2}#tree .r button{min-height:44px}#tree .t{width:40px}}
+</style>
+<aside id="panel" aria-label="Component details">
+  <section id="info" aria-live="polite">
+    <div id="crumbs"></div><h2><i id="chip"></i><span id="name">The whole model</span></h2>
+    <p id="text">A 40-layer mixture-of-experts language model with vision input and a one-million-token context.</p>
+    <div id="eq"></div><dl id="facts"></dl><p id="pic"></p><button id="fold">Open</button>
+  </section>
+  <div id="nav"><button id="prev">Back</button><span id="stop">Guided tour</span><button id="next">Next</button></div>
+  <nav id="tree" aria-label="All components"></nav>
+</aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---------- colours by component kind ---------- */
+const C={core:'#8a9099',delta:'#3f78c9',qsa:'#cf3a72',moe:'#4b5059',ngram:'#e0a81c',gate:'#8fa3b5',vision:'#2f9277',mtp:'#7d62bd',io:'#a9afb7'};
+const HOT='#ff4f00';
+
+/* ---------- content: every node of the model ----------
+   n name, k kind, s collapsed size, d layout axis, x text, e formula, f facts, p note on the picture, g picture, c children (lazy) */
+const node=(id,n,k,o={})=>({id,n,k,s:[2.6,2,2.6],d:'x',...o});
+
+const gate=(id,which)=>node(id,which==='attn'?'Gate for attention':'Gate for experts','gate',{s:[3.2,.8,4.4],
+  x:'Decides what the next block reads from the four residual streams, and how strongly its answer is written back to each one. It also does the normalizing, so there is no separate pre-norm.',
+  f:[['In','4 × 2,048'],['Out','2,048 plus 4 write strengths'],['Parameters','4.24M']],g:'streams',p:'The four bars are the four streams.',
+  c:()=>[
+   node(id+'-norm','Normalize streams','gate',{g:'streams',x:'Each stream gets its own RMSNorm, so a loud stream cannot drown out a quiet one.',e:'R̂ᵢ = RMSNormᵢ(Rᵢ)',f:[['Parameters','8,192']],p:'Four streams, scaled separately.'}),
+   node(id+'-read','Read gate','gate',{g:'grid',x:'A bottleneck of width 256 looks at all four streams and gives every channel of every stream a value from 0 to 1. The gated streams are averaged into one vector.',e:'G = σ(W_up · SiLU(W_down · R̂ / 4))\nx = mean over i of (Gᵢ ⊙ R̂ᵢ)',f:[['Gate values','8,192 per token'],['Bottleneck','256'],['Parameters','4.19M']],p:'Brighter cells stand for channels being read. The pattern is illustrative.'}),
+   node(id+'-write','Write gate','gate',{g:'bars',x:'One number per stream, between 0 and 2, scales the block’s output before it is added back. A value of 1 is an ordinary residual connection.',e:'s = 2σ(W · R̂ / 4)\nRᵢ ← Rᵢ + sᵢ · y',f:[['Gate values','4 per token'],['Parameters','32,768']],p:'Four write strengths. The heights are illustrative.'})]});
+
+const delta=id=>node(id,'Gated DeltaNet','delta',{s:[3.2,1.7,4.4],
+  x:'Linear attention with a fixed-size memory. It squeezes all history into one matrix per head, so cost and memory stay the same at 100 tokens or at one million.',
+  e:'S̃ = α · S\nS ← S̃ + β · k (v − S̃ᵀk)ᵀ\ny = Sᵀq',f:[['Used in','30 of 40 layers'],['State','60 MiB for all 30 layers'],['Parameters','33.7M']],g:'matrix',p:'The memory matrix. The values are illustrative.',
+  c:()=>[
+   node(id+'-proj','Projections','delta',{g:'three',x:'The input is projected into queries, keys and values. 16 query/key heads each serve two of the 32 value heads.',f:[['Query and key heads','16 × 128'],['Value heads','32 × 128'],['Parameters','16.8M']],p:'Query, key and value. The value is twice as wide.'}),
+   node(id+'-conv','Short convolution','delta',{g:'conv',x:'Mixes each token with the three before it, so a key can describe a short phrase instead of a single token. Queries and keys are then scaled to unit length.',e:'q, k = L2Norm(SiLU(Conv₄(·)))\nv = SiLU(Conv₄(·))',f:[['Window','4 tokens, causal'],['Parameters','32,768']],p:'The current token and the three before it.'}),
+   node(id+'-ab','Forget and write','delta',{g:'two',x:'Two values per head, set by the current token. Alpha decides how much old memory survives, for example at a change of topic. Beta decides how firmly to write.',e:'β = σ(W_β x)\nα = exp(−eᴬ · softplus(W_α x + b))',f:[['Range','both between 0 and 1'],['Per token','32 of each']],p:'Alpha and beta, at illustrative levels.'}),
+   node(id+'-state','Memory matrix','delta',{s:[3.4,2.6,2.6],g:'matrix',x:'The layer first asks what memory already returns for this key, then writes only the correction. Storing 5 and then 7 under one key gives back 7, where plain linear attention gives 12.',e:'error = v − S̃ᵀk\nS ← S̃ + β · k · errorᵀ',f:[['Shape per layer','32 × 128 × 128'],['Memory per layer','2 MiB in float32'],['Grows with context','No']],p:'A sample of one head’s matrix. The values are illustrative.'}),
+   node(id+'-out','Gated readout','delta',{g:'grid',x:'The value read from memory is normalized, passed through a sigmoid gate, and projected back to the hidden size.',e:'o = W_o [σ(W_z x) ⊙ RMSNorm(y)]',f:[['In','32 × 128'],['Out','2,048'],['Parameters','16.8M']],p:'Brighter cells pass through the gate. The pattern is illustrative.'})]});
+
+const qsa=id=>node(id,'Qwen Sparse Attention','qsa',{s:[3.2,1.7,4.4],
+  x:'Exact lookup anywhere in the context. A small indexer finds the promising places, then real attention runs only on those tokens. It recovers details that a fixed-size memory loses.',
+  f:[['Used in','10 of 40 layers'],['Tokens seen per query','at most 2,051'],['Attention heads','16 query, 2 key/value'],['Parameters','28.6M']],g:'context',p:'The strip is the context, and bright groups are the ones selected. The choice is illustrative.',
+  c:()=>[
+   node(id+'-index','Indexer','qsa',{d:'y',s:[2.8,2.4,2.8],g:'funnel',x:'A lightweight search that decides where to look. It still scans every group, so it is the main cost at long context, but it does about 1/32 of dense attention’s work.',f:[['Heads','4 query, 1 key, 128 wide'],['Parameters','1.31M']],p:'Many groups in, a few out.',
+    c:()=>[
+     node(id+'-pool','Group keys by four','qsa',{s:[3.4,1.3,2.2],g:'pool',x:'Keys are averaged in groups of four consecutive tokens, normalized, and rotated using the position of the group’s first token.',e:'k̄_b = RoPE(RMSNorm(mean of 4 keys), 4b)',f:[['Groups at 1M tokens','262,144']],p:'Four tokens become one group key.'}),
+     node(id+'-score','Score groups','qsa',{s:[3.4,1.3,2.2],g:'bars8',x:'Each head can vote for a group but never against it, because negative scores become zero. Only complete groups are scored, which keeps the future hidden.',e:'score = Σ over 4 heads of ReLU(q · k̄_b) / √128',p:'One score per group, at illustrative heights.'}),
+     node(id+'-top','Keep the best 512','qsa',{s:[3.4,1.3,2.2],g:'context',x:'Each query keeps its 512 best groups, which is 2,048 tokens. The unfinished last group, up to 3 tokens, is always added so nothing recent is missed.',f:[['Budget','512 groups × 4 tokens'],['Tail','0 to 3 tokens']],p:'Bright groups are kept. The choice is illustrative.'})]}),
+   node(id+'-kv','Key/value cache','qsa',{s:[3.6,2,2.6],g:'context',x:'Keys and values of every past token stay here, since any of them may be selected later. Sparse attention saves compute, not cache. The cache is small because only 10 layers keep one, with 2 heads each.',f:[['Cost, all 10 layers','20 KB per token'],['At 1M tokens','20 GiB']],p:'The whole context is stored. Bright groups are being read.'}),
+   node(id+'-attn','Attention on selected tokens','qsa',{g:'fan',x:'Standard grouped-query attention, run on the original keys and values of the selected tokens. Eight query heads share each key/value head. Positions rotate 64 of the 256 dimensions.',e:'y = softmax(q · kᵀ / √256) · v',f:[['Query heads','16 × 256'],['Key/value heads','2 × 256']],p:'Sixteen query heads over two key/value heads.'}),
+   node(id+'-out','Output gate','qsa',{g:'grid',x:'A sigmoid gate on every channel of the attention result, followed by a projection back to the hidden size.',e:'o = W_o [y ⊙ σ(gate)]',f:[['In','4,096'],['Out','2,048'],['Parameters','8.39M for W_o']],p:'Brighter cells pass through. The pattern is illustrative.'})]});
+
+const moe=id=>node(id,'Mixture of experts','moe',{s:[3.2,1.7,4.4],
+  x:'Holds 256 small networks and runs only 8 of them for each token, plus one that always runs. Almost all of the core parameters live here, yet little of it is used at a time.',
+  e:'y = Σ over top 8 of pⱼ · Eⱼ(x) + σ(wᵀx) · E_shared(x)',f:[['Experts','256, with 8 active'],['Parameters held','809M'],['Parameters used','28.8M per token']],g:'experts',p:'All 256 experts, with 8 lit for one token. The choice is illustrative.',
+  c:()=>[
+   node(id+'-router','Router','moe',{g:'bars8',x:'Scores all 256 experts for this token, keeps the best 8, and rescales their weights to add up to 1. Every token is routed separately in every layer.',e:'p = softmax(W x), then keep top 8',f:[['Choices per token','320 across 40 layers'],['Parameters','0.53M']],p:'Expert scores, at illustrative heights.'}),
+   node(id+'-experts','256 routed experts','moe',{s:[3.8,3.8,2],g:'experts',x:'Each expert is a small gated feed-forward network that goes from 2,048 channels to 512 and back.',e:'E(x) = W_down (SiLU(W_gate x) ⊙ W_up x)',f:[['Per expert','3.15M'],['All 256','805M'],['Share of core model','92% over 40 layers']],p:'Each block is one expert. Eight are lit.'}),
+   node(id+'-shared','Shared expert','moe',{g:'hour',x:'The same shape as a routed expert, but it runs for every token behind its own sigmoid gate. It covers what every token needs.',f:[['Shape','2,048 → 512 → 2,048'],['Parameters','3.15M']],p:'Wide, narrow, wide: 2,048 to 512 and back.'})]});
+
+const isQ=i=>i%4===0;
+const layer=i=>{const id='l'+i,q=isQ(i);return node(id,`Layer ${i}`,q?'qsa':'delta',{d:'y',s:[.8,4.4,4.4],g:'layer'+(q?'q':i===2?'n':'d'),
+  x:(q?'A sparse-attention layer: exact lookup of selected past tokens, then experts.':'A linear-attention layer: update a fixed-size memory, then experts.')+(i===2?' This is the only layer that receives the n-gram lookup.':'')+(q?' The config calls these layers “full_attention”, but they are sparse.':''),
+  f:[['Token mixing',q?'Qwen Sparse Attention':'Gated DeltaNet'],['Channel mixing','Mixture of experts'],['Parameters',q?'846M':i===2?'872M':'851M']],p:'From the bottom up: '+(i===2?'n-gram injection, ':'')+'attention, then experts.',
+  c:()=>[...(i===2?[inject(id)]:[]),gate(id+'-ga','attn'),q?qsa(id+'-qsa'):delta(id+'-gdn'),gate(id+'-gm','mlp'),moe(id+'-moe')]})};
+
+const inject=id=>node(id+'-ple','N-gram injection','ngram',{s:[3.2,.9,4.4],g:'streams',
+  x:'Adds the phrase vector from the n-gram table to all four streams. Each stream compares the phrase with what it already holds and decides how much to take. A dilated convolution then blends in earlier phrases.',
+  e:'gᵢ = ⟨Norm(W_k e)ᵢ, Norm(Rᵢ)⟩ / √2048\nuᵢ = σ(sign(gᵢ)√|gᵢ|) · W_v e\nRᵢ ← Rᵢ + uᵢ + SiLU(Conv(Norm(u)))ᵢ',f:[['Convolution','4 taps, 3 tokens apart'],['Parameters','21.0M']],p:'One gated copy of the phrase for each stream.'});
+
+const block=b=>{const a=b*4-3;return node('b'+b,`Layers ${a}–${a+3}`,'core',{s:[2.4,4.4,4.4],g:'block'+(b===1?1:''),
+  x:'The repeating unit: three layers with compressed memory, then one with exact lookup. The model stacks ten of these.',
+  f:[['Pattern','3 DeltaNet, 1 sparse attention'],['Parameters',b===1?'3.42B':'3.40B']],p:'Blue is DeltaNet, pink is sparse attention, and dark grey is experts.',
+  c:()=>[0,1,2,3].map(j=>layer(a+j))})};
+
+const ROOT=node('model','The whole model','core',{s:[8,5,5],g:'decoder',
+  x:'A 40-layer mixture-of-experts language model with vision input and a one-million-token context. The “35B” counts the core only. The n-gram table, vision tower and draft layer come on top.',
+  f:[['Core parameters','35.0B'],['Active per token','3.83B'],['Without draft layer','56.0B'],['Hidden size','2,048'],['Context','1,048,576 tokens']],p:'Data flows from left to right.',
+  c:()=>[
+   node('inputs','Inputs','io',{d:'y',s:[3,5,4],g:'three',x:'Text becomes embeddings, images become visual tokens, and the raw token ids are also used to look up common phrases.',f:[['Output per token','2,048']],
+    c:()=>[
+     node('ngram','N-gram table','ngram',{s:[3.6,2,4],g:'towers',x:'A lookup table for two- and three-token phrases. It stores what would otherwise have to be computed, and each token touches only 16 rows, so it can sit in system memory or on an SSD.',f:[['Rows','160,003,584 × 128'],['Parameters','20.5B'],['Read per token','4 KB'],['Feeds','Layer 2 only']],p:'Sixteen sub-tables, with one row read from each.',
+      c:()=>[
+       node('ngram-hash','Phrase hashing','ngram',{g:'conv',x:'The last two and last three token ids are multiplied by fixed odd numbers and combined with XOR. Nothing here is learned. Phrases never cross the end of a document.',e:'h₂ = (t₀·m₀) ⊕ (t₁·m₁)\nh₃ = h₂ ⊕ (t₂·m₂)',p:'The current token and those before it.'}),
+       node('ngram-tables','Sixteen sub-tables','ngram',{s:[3.8,2.4,3.2],g:'towers',x:'Eight sub-tables for pairs and eight for triples, each with a different prime number of rows. If two phrases collide in one, they almost surely differ in the others.',e:'row in table j = h mod Pⱼ',f:[['Rows in each','about 10 million'],['Row width','128'],['Joined','16 × 128 = 2,048']],p:'The bright band in each tower is the row read. Positions are illustrative.'})]}),
+     node('embed','Token embedding','io',{s:[3.6,1.4,4],g:'grid',x:'Turns each token id into a vector. The output head has its own separate weights.',f:[['Vocabulary','248,320'],['Parameters','509M']],p:'A sample of the table.'}),
+     node('vision','Vision tower','vision',{s:[3.6,2,4],g:'image',x:'Turns images and video into tokens the language model can read. Its outputs take the place of the image placeholders in the text.',f:[['Output','one token per 32 × 32 pixels'],['Parameters','447M']],p:'An image cut into patches.',
+      c:()=>[
+       node('vision-patch','Patch embedding','vision',{g:'image',x:'Cuts the image into 16 × 16 pixel patches, two frames deep for video. Learned positions are resized to fit the image.',f:[['Patch','2 × 16 × 16'],['Width','1,152'],['Parameters','4.4M with positions']],p:'Each cell is one patch.'}),
+       node('vision-blocks','27 vision blocks','vision',{s:[4.4,2.4,2.6],g:'plates27',x:'Ordinary pre-norm transformer blocks with 2D rotary positions. Patches attend to each other within an image or a pair of video frames.',f:[['Heads','16'],['Per block','15.2M'],['Parameters','411M']],p:'Each plate is one block.'}),
+       node('vision-merge','Patch merger','vision',{g:'merge',x:'Joins each 2 × 2 set of patches and projects it to the language model’s width.',f:[['Shape','4 × 1,152 → 2,048'],['Parameters','30.7M']],p:'Four patches become one token.'})]})]}),
+   node('copy','Copy to four streams','gate',{s:[1.8,4.4,4.4],g:'rods',x:'Each token’s embedding is copied four times. These parallel residual streams start out the same and drift apart as blocks write to them with different strengths.',f:[['Shape','4 × 2,048 per token']],p:'The four rods continue over the decoder.'}),
+   node('decoder','Decoder, 40 layers','core',{s:[10,4.4,4.4],g:'decoder',x:'Ten repeats of a four-layer pattern. Blocks read one vector from the four streams and write one back, so they never get wider than 2,048.',f:[['DeltaNet layers','30'],['Sparse attention layers','10'],['Parameters','34.0B']],p:'Blue is DeltaNet, pink is sparse attention, and dark grey is experts. The yellow strip is the n-gram input.',
+    c:()=>Array.from({length:10},(_,i)=>block(i+1))}),
+   node('mixer','Final mixer','gate',{s:[1.8,4.4,4.4],g:'rods',x:'One last read gate folds the four streams into a single vector. It takes the place of the usual final normalization.',f:[['Shape','4 × 2,048 → 2,048'],['Parameters','4.20M']],p:'Four streams in, one vector out.'}),
+   node('outputs','Outputs','io',{d:'y',s:[2.6,5,4],g:'two',x:'Turns the final vector into the next token, and optionally drafts a few more.',
+    c:()=>[
+     node('head','Output head','io',{s:[2.8,2,4],g:'bars8',x:'Scores every word in the vocabulary for the next position.',f:[['Scores','248,320'],['Parameters','509M']],p:'Scores for a few tokens, at illustrative heights.'}),
+     node('mtp','Draft layer','mtp',{s:[2.8,2,4],g:'conv',x:'Multi-token prediction: one extra decoder layer guesses the next few tokens cheaply. The main model checks them in one pass and keeps those that agree. This changes speed, not the output distribution.',f:[['Layers','1, with sparse attention'],['Parameters','about 0.85B, by my count']],p:'A confirmed token followed by drafts.'})]})]});
+
+/* ---------- tree state ---------- */
+const N={model:ROOT};
+const kids=o=>{if(!o.c)return[];if(!o.ch){o.ch=o.c();o.ch.forEach(k=>{k.up=o;N[k.id]=k})}return o.ch};
+const find=id=>{if(N[id])return N[id];
+  const m=/^l(\d+)/.exec(id);kids(ROOT).forEach(kids);
+  if(m&&m[1]>=1&&m[1]<=40)kids(N['b'+Math.ceil(m[1]/4)]);
+  const walk=o=>{if(o.id===id)return o;for(const k of kids(o)){const r=walk(k);if(r)return r}};
+  if(N[id])return N[id];
+  if(m&&N['l'+m[1]])return walk(N['l'+m[1]]);
+  return ['inputs','outputs'].map(k=>walk(N[k])).find(Boolean)};
+let sel=ROOT;ROOT.open=true;find('decoder').open=true;
+const open=(o,v)=>{if(!o.c)return;o.open=v;if(v){kids(o);if(o.up)for(const s of o.up.ch)if(s!==o)s.open=false}};
+const TOUR=['model','embed','copy','l1','l1-ga','l1-gdn','l1-gdn-state','l1-moe','l1-moe-experts','ngram','l2-ple','l4','l4-qsa','l4-qsa-index','l4-qsa-kv','vision','mixer','head','mtp'];
+
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function panel(){
+  const path=[];for(let o=sel.up;o;o=o.up)path.unshift(o);
+  $('crumbs').innerHTML=path.map(o=>`<button data-go="${o.id}">${esc(o.n)}</button><span style="padding:4px 0">/</span>`).join('');
+  $('name').textContent=sel.n;$('chip').style.background=C[sel.k];$('text').textContent=sel.x;
+  $('eq').textContent=sel.e||'';$('facts').innerHTML=(sel.f||[]).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+  $('pic').textContent=sel.p&&!(sel.open&&sel!==ROOT)?'In the picture: '+sel.p.charAt(0).toLowerCase()+sel.p.slice(1):'';
+  $('fold').hidden=!sel.c||sel===ROOT;$('fold').textContent=sel.open?'Close this part':`Open into ${kids(sel).length} parts`;
+  $('up').disabled=!sel.up;$('up').style.color=sel.up?'':'var(--soft)';
+  const t=TOUR.indexOf(sel.id);$('stop').textContent=t<0?'Guided tour':`Guided tour, stop ${t+1} of ${TOUR.length}`;
+  $('info').scrollTop=0;
+  const row=o=>`<li><div class="r">${o.c?`<button class="t" data-tog="${o.id}" aria-expanded="${!!o.open}" aria-label="${o.open?'Close':'Open'} ${esc(o.n)}">${o.open?'−':'+'}</button>`:'<span class="t"></span>'}<button class="n" data-go="${o.id}"${o===sel?' aria-current="true"':''}><i style="background:${C[o.k]}"></i>${esc(o.n)}</button></div>${o.open?`<ul>${kids(o).map(row).join('')}</ul>`:''}</li>`;
+  const tr=$('tree'),y=tr.scrollTop;tr.innerHTML=`<ul>${row(ROOT)}</ul>`;tr.scrollTop=y;
+  const cur=tr.querySelector('[aria-current]');
+  if(cur&&innerWidth>859){const a=cur.getBoundingClientRect(),b=tr.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)tr.scrollTop+=a.top-b.top-b.height/3}
+}
+let view=null,lastTour=0;
+function go(id,expand){
+  const o=find(id);if(!o)return;
+  for(let a=o.up;a;a=a.up)open(a,true);
+  if(expand&&o.c)open(o,true);
+  sel=o;const t=TOUR.indexOf(o.id);if(t>=0)lastTour=t;
+  panel();view&&view.refresh();
+  if(location.hash.slice(1)!==o.id)try{history.replaceState(null,'','#'+o.id)}catch{location.hash=o.id}
+}
+function toggle(id){const o=find(id);open(o,!o.open);
+  if(!o.open){for(let a=sel;a;a=a.up)if(a===o){sel=o;break}}else sel=o;
+  if(o===ROOT)o.open=true;panel();view&&view.refresh()}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),t=e.target.closest('[data-tog]');
+  if(t){const id=t.dataset.tog;toggle(id);$('tree').querySelector(`[data-tog="${id}"]`)?.focus({preventScroll:true})}
+  else if(g)go(g.dataset.go,!!g.dataset.exp)});
+$('fold').onclick=()=>toggle(sel.id);
+$('home').onclick=()=>{for(const k of kids(ROOT))k.open=k.id==='decoder';for(const b of kids(N.decoder))b.open=false;view&&view.reset();go('model')};
+$('up').onclick=()=>{if(!sel.up)return;const p=sel.up;sel.open=false;go(p.id)};
+$('next').onclick=()=>go(TOUR[(TOUR.indexOf(sel.id)<0?lastTour:TOUR.indexOf(sel.id))+1]||TOUR[0],true);
+$('prev').onclick=()=>{const i=TOUR.indexOf(sel.id);go(TOUR[i<0?lastTour:(i-1+TOUR.length)%TOUR.length],true)};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==sel.id)go(h,true)});
+
+/* ---------- pictures: lists of [x,y,z, w,h,d, colour] inside a unit box ---------- */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const mix=(a,b,t)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),t).getHexString();
+const range=n=>[...Array(n).keys()];
+const plate=(x,w,t)=>[[x,.27,0,w,.46,1,C.moe],[x,t==='n'?-.19:-.23,0,w,t==='n'?.38:.46,1,t==='q'?C.qsa:C.delta],...(t==='n'?[[x,-.44,0,w,.1,1,C.ngram]]:[])];
+const pics={
+  streams:c=>range(4).map(i=>[0,0,-.375+i*.25,1,.8,.17,mix(c,'#ffffff',.12*i)]),
+  rods:c=>range(4).map(i=>[0,0,-.375+i*.25,1,1,.15,mix(c,'#ffffff',.12*i)]),
+  grid:c=>range(64).map(i=>[-.4375+(i%8)*.125,-.4375+(i>>3)*.125,0,.105,.105,.7,mix(c,'#ffffff',rnd()*.75)]),
+  matrix:c=>range(144).map(i=>[-.458+(i%12)/12,-.458+(i/12|0)/12,0,.074,.074,.25+rnd()*.75,mix(c,'#ffffff',rnd()*.7)]),
+  bars:c=>[.45,.95,.6,.3].map((h,i)=>[-.375+i*.25,h/2-.5,0,.17,h,.7,c]),
+  bars8:c=>[.3,.55,.2,.95,.4,.7,.15,.35].map((h,i)=>[-.44+i*.125,h/2-.5,0,.095,h,.7,h>.6?HOT:c]),
+  three:c=>[[-.36,0,0,.2,.6,.9,c],[-.08,0,0,.2,.6,.9,mix(c,'#ffffff',.25)],[.28,0,0,.36,.95,.9,mix(c,'#ffffff',.5)]],
+  two:c=>[[-.25,-.05,0,.34,.9,.8,c],[.25,-.25,0,.34,.5,.8,mix(c,'#ffffff',.4)]],
+  conv:c=>range(4).map(i=>[-.375+i*.25,0,0,.19,.5,.7,i===3?HOT:mix(c,'#ffffff',.5-.15*i)]),
+  context:c=>range(96).map(i=>[-.47+(i%16)*.0625+(((i%16)>>2)-1.5)*.012,-.4+(i>>4)*.16,0,.048,.12,.8,'sel:'+(i>>2)+':'+c]),
+  pool:c=>[...range(8).map(i=>[-.42+i*.12+(i>3?.02:-.02),-.28,0,.09,.4,.8,mix(c,'#ffffff',.4)]),...[-.26,.26].map(x=>[x,.28,0,.42,.34,.8,c])],
+  funnel:c=>[...range(16).map(i=>[-.47+i*.0627,-.38,0,.045,.22,.8,mix(c,'#ffffff',.45)]),...range(8).map(i=>[-.42+i*.12,0,0,.08,.22,.8,mix(c,'#ffffff',.2)]),...range(3).map(i=>[-.2+i*.2,.38,0,.15,.22,.8,HOT])],
+  fan:c=>[...range(16).map(i=>[-.36+(i%4)*.24,.12+(i>>2)*.1,-.36+(i>>2)*.24,.17,.09,.17,mix(c,'#ffffff',.35)]),[-.25,-.36,0,.42,.26,.85,c],[.25,-.36,0,.42,.26,.85,c]],
+  experts:c=>range(256).map(i=>[-.469+(i%16)*.0625,-.469+(i>>4)*.0625,0,.048,.048,.8,'exp:'+i+':'+mix(c,'#ffffff',.12)]),
+  hour:c=>[[0,-.36,0,1,.26,.9,mix(c,'#ffffff',.25)],[0,0,0,.28,.3,.9,HOT],[0,.36,0,1,.26,.9,mix(c,'#ffffff',.25)]],
+  towers:c=>range(16).flatMap(i=>{const x=-.44+(i%8)*.125,z=i<8?-.25:.25,y=-.35+rnd()*.7;return[[x,(y-.53)/2,z,.09,y+.47,.34,i<8?c:mix(c,'#ffffff',.4)],[x,y,z,.1,.05,.36,HOT],[x,(y+.53)/2,z,.09,.47-y,.34,i<8?c:mix(c,'#ffffff',.4)]]}),
+  image:c=>range(48).map(i=>{const x=i%8,y=i>>3,sun=(x-5.5)**2+(y-4)**2<1.6,hill=y<2.2+1.3*Math.sin(x*.9);return[-.4375+x*.125,-.417+y*.1667,0,.11,.147,.5,sun?C.ngram:hill?mix(c,'#0d2b22',y*.08):mix('#8cc3e6','#ffffff',y*.09)]}),
+  merge:c=>[...range(4).map(i=>[-.4+(i%2)*.22,-.2+(i>>1)*.4,0,.18,.33,.7,mix(c,'#ffffff',.2+.12*i)]),[.28,0,0,.36,.72,.7,c]],
+  plates27:c=>range(27).map(i=>[-.481+i*.037,0,0,.024,1,1,mix(c,'#ffffff',(i%3)*.15)]),
+  layerd:()=>plate(0,1,'d'),layerq:()=>plate(0,1,'q'),layern:()=>plate(0,1,'n'),
+  block:()=>range(4).flatMap(i=>plate(-.375+i*.25,.17,i===3?'q':'d')),
+  block1:()=>range(4).flatMap(i=>plate(-.375+i*.25,.17,i===3?'q':i===1?'n':'d')),
+  decoder:()=>range(40).flatMap(i=>plate(-.4875+i*.025,.016,i%4===3?'q':i===1?'n':'d'))
+};
+
+panel();
+if(!window.THREE||!THREE.OrbitControls)$('wait').textContent='The 3D library could not load. The component tree and details still work.';
+else try{view=make3d()}catch(err){$('wait').textContent='This browser could not start 3D graphics. The component tree and details still work.';console.error(err)}
+if(location.hash.length>1)go(location.hash.slice(1),true);
+
+function make3d(){
+  const stage=$('stage'),calm=matchMedia('(prefers-reduced-motion:reduce)');
+  const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;
+  $('wait').remove();stage.prepend(R.domElement);
+  const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,2000);
+  S.add(new THREE.HemisphereLight('#ffffff','#8d929a',.72));const sun=new THREE.DirectionalLight('#ffffff',.62);sun.position.set(-6,14,10);S.add(sun);
+  const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.dampingFactor=.12;ctl.maxPolarAngle=Math.PI*.62;
+  const START=new THREE.Vector3(-.5,.5,1).normalize();cam.position.copy(START).multiplyScalar(60);
+  const V=()=>new THREE.Vector3(),box=new THREE.BoxGeometry(1,1,1),edge=new THREE.EdgesGeometry(box);
+  let ink='#121315',dirty=true,shown=[],focus=null,running=!calm.matches,grabbed=false;
+
+  /* layout: an open part is as big as its children plus padding */
+  const ax={x:0,y:1,z:2};
+  function measure(o){if(!o.open)return o.z=o.s.slice();const a=ax[o.d],gap=o===ROOT?1.5:.7,pad=o===ROOT?0:.45,m=[0,0,0];
+    kids(o).forEach((k,i)=>{const z=measure(k);for(let j=0;j<3;j++)m[j]=j===a?m[j]+z[j]+(i?gap:0):Math.max(m[j],z[j])});return o.z=m.map(v=>v+pad*2)}
+  function place(o,p){o.at=p;shown.push(o);if(!o.open)return;const a=ax[o.d],gap=o===ROOT?1.5:.7,pad=o===ROOT?0:.45;let t=p[a]-o.z[a]/2+pad;
+    for(const k of kids(o)){const q=p.slice();q[a]=t+k.z[a]/2;t+=k.z[a]+gap;place(k,q)}}
+
+  function build(o){
+    const g=new THREE.Group(),c=C[o.k],list=pics[o.g](c),m=new THREE.InstancedMesh(box,new THREE.MeshLambertMaterial({color:'#ffffff',transparent:true}),list.length);
+    const M=new THREE.Matrix4(),q=new THREE.Quaternion();
+    o.live=[];list.forEach((b,i)=>{M.compose(new THREE.Vector3(b[0],b[1],b[2]),q,new THREE.Vector3(b[3],b[4],b[5]));m.setMatrixAt(i,M);
+      let col=b[6];const t=/^(sel|exp):(\d+):(.*)$/.exec(col);if(t){o.live.push([i,+t[2],t[1],t[3]]);col=t[3]}
+      m.setColorAt(i,new THREE.Color(col).convertSRGBToLinear())});
+    m.frustumCulled=false;
+    const hit=new THREE.Mesh(box,new THREE.MeshBasicMaterial({visible:false}));hit.userData.o=o;
+    const e=new THREE.LineSegments(edge,new THREE.LineBasicMaterial({color:ink,transparent:true}));
+    const sh=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.07,depthWrite:false,side:THREE.BackSide}));
+    g.add(m,hit,e,sh);S.add(g);o.m={g,m,hit,e,sh};light(o)}
+  function light(o){if(!o.live.length)return;const n=o.live[0][2]==='exp'?256:24,k=o.live[0][2]==='exp'?8:5,on=new Set();while(on.size<k)on.add(Math.random()*n|0);if(n===24)on.add(23);
+    for(const[i,j,,c]of o.live)o.m.m.setColorAt(i,new THREE.Color(on.has(j)?HOT:c).lerp(new THREE.Color('#ffffff'),on.has(j)?0:n===24?.35:0).convertSRGBToLinear());o.m.m.instanceColor.needsUpdate=true}
+
+  /* four residual streams running over the decoder */
+  const rods=range(4).map(i=>{const r=new THREE.Mesh(box,new THREE.MeshLambertMaterial({color:new THREE.Color(C.gate).convertSRGBToLinear(),transparent:true}));S.add(r);return r});
+  /* wires and moving dots */
+  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3*2*400),3));
+  const wires=new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:ink,transparent:true,opacity:.55}));wires.frustumCulled=false;S.add(wires);
+  const dots=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(HOT).convertSRGBToLinear()}),200);dots.frustumCulled=false;S.add(dots);
+  const top=o=>{let r=o;for(let a=o.up;a;a=a.up)if(!a.open)r=a;return r};
+  let paths=[];
+  function route(){paths=[];
+    const p=o=>o.m.g.position.toArray(),z=o=>o.m.now;
+    for(const o of shown)if(o.open&&!['inputs','outputs'].includes(o.id)){const a=ax[o.d],c=kids(o);
+      for(let i=1;i<c.length;i++){const A=p(c[i-1]),B=p(c[i]);A[a]+=z(c[i-1])[a]/2;B[a]-=z(c[i])[a]/2;
+        const near=c[i-1].up===sel||c[i-1].up===sel.up;paths.push({p:[A,B],near})}}
+    const T=top(find('ngram')),L=top(find('l2-ple'));
+    if(T!==L&&T.m&&L.m){const A=p(T),B=p(L);A[1]-=z(T)[1]/2;B[1]-=z(L)[1]/2;const y=Math.min(A[1],B[1])-1.1;paths.push({p:[A,[A[0],y,A[2]],[B[0],y,B[2]],B],near:true,long:true})}
+    const at=wg.attributes.position;let n=0;for(const q of paths)for(let i=1;i<q.p.length&&n<798;i++){at.setXYZ(n++,...q.p[i-1]);at.setXYZ(n++,...q.p[i])}
+    wg.setDrawRange(0,n);at.needsUpdate=true}
+  const dm=new THREE.Matrix4();
+  function dot(t){let n=0;const r=cam.position.distanceTo(ctl.target)*.0042;
+    for(const q of paths){if(!q.near||n>=200)continue;let len=0;const seg=q.p.slice(1).map((b,i)=>{const l=Math.hypot(...b.map((v,j)=>v-q.p[i][j]));len+=l;return l});
+      let d=((t*(q.long?.16:.55))%1)*len,i=0;while(i<seg.length-1&&d>seg[i])d-=seg[i++];const f=seg[i]?d/seg[i]:0,a=q.p[i],b=q.p[i+1];
+      dm.makeScale(r,r,r);dm.setPosition(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f);dots.setMatrixAt(n++,dm)}
+    dots.count=n;dots.instanceMatrix.needsUpdate=true}
+
+  /* camera: exact fit of the chosen part from the current angle */
+  function frame(){
+    const dir=V().subVectors(cam.position,ctl.target).normalize(),r=V().crossVectors(new THREE.Vector3(0,1,0),dir).normalize(),u=V().crossVectors(dir,r);
+    const tv=Math.tan(cam.fov*Math.PI/360),th=tv*cam.aspect,z=sel.z;let D=0;
+    for(const i of[-1,1])for(const j of[-1,1])for(const k of[-1,1]){const v=new THREE.Vector3(i*z[0]/2,j*z[1]/2,k*z[2]/2);
+      D=Math.max(D,Math.abs(v.dot(r))/(th*.86)+v.dot(dir),Math.abs(v.dot(u))/(tv*.68)+v.dot(dir))}
+    if(!sel.open)D*=1.5;focus={t:new THREE.Vector3(...sel.at),d:D,dir}}
+
+  const labels=$('labels'),tags=new Map();
+  function tagset(){const want=new Map(),add=(o,p)=>{if(!want.has(o))want.set(o,p)};
+    add(sel===ROOT?null:sel,0);want.delete(null);if(sel.open)kids(sel).forEach(o=>add(o,1));
+    if(sel===ROOT)kids(N.inputs).length&&N.inputs.open&&N.inputs.ch.forEach(o=>add(o,2));
+    if(sel.up)sel.up.ch.forEach(o=>add(o,2));
+    for(const[o,b]of tags)if(!want.has(o)){b.remove();tags.delete(o)}
+    for(const[o,p]of want){let b=tags.get(o);if(!b){b=document.createElement('button');b.dataset.go=o.id;b.dataset.exp=1;b.textContent=o.n;b.tabIndex=-1;labels.append(b);tags.set(o,b)}b.p=p;b.className=o===sel?'on':'';b.w=b.offsetWidth;b.h=b.offsetHeight}}
+  const pv=V();
+  function putTags(){const W=stage.clientWidth,H=stage.clientHeight,used=[],h1=$('head').getBoundingClientRect(),tb=$('tools').getBoundingClientRect(),sb=stage.getBoundingClientRect();
+    for(const r of[h1,tb])used.push([r.left-sb.left,r.top-sb.top,r===h1?Math.min(r.width,360):r.width,r.height]);
+    for(const[o,b]of[...tags].sort((a,c)=>a[1].p-c[1].p)){
+      const g=o.m.g.position,z=o.m.now;pv.set(g.x,g.y+z[1]/2,g.z).project(cam);
+      const x0=(pv.x+1)/2*W-b.w/2,y0=(1-pv.y)/2*H-b.h-5;let ok=false,x=Math.round(x0),y;
+      if(pv.z<1&&x0>-b.w/2&&x0<W-b.w/2&&y0>-40&&y0<H){x=Math.max(4,Math.min(W-b.w-4,x));
+        for(const dy of[0,-26,-52,26]){y=Math.round(Math.max(4,y0+dy));if(!used.some(r=>x<r[0]+r[2]+4&&x+b.w+4>r[0]&&y<r[1]+r[3]+3&&y+b.h+3>r[1])){ok=true;break}}}
+      b.style.visibility=ok?'visible':'hidden';if(ok){used.push([x,y,b.w,b.h]);b.style.transform=`translate(${x}px,${y}px)`}}}
+
+  const inside=(o,p)=>{for(let a=o;a;a=a.up)if(a===p)return true;return false};
+  function refresh(){const old=new Set(shown);shown=[];measure(ROOT);place(ROOT,[0,0,0]);
+    for(const o of shown){if(!o.m)build(o);if(!old.has(o)){const s=o.up&&o.up.m?o.up:o,b=s.m.now||s.z,g=s===o?new THREE.Vector3(...o.at):s.m.g.position;o.m.g.position.copy(g).lerp(new THREE.Vector3(...o.at),.35);o.m.now=o.z.map((v,i)=>Math.min(v,b[i])*.4)}
+      o.m.g.visible=true;const rel=sel===ROOT||inside(o,sel)||inside(sel,o),near=o.up&&sel.up===o.up;o.m.goal=rel?1:near?.5:.2;if(o.m.op==null)o.m.op=o.m.goal;
+      o.m.m.visible=!o.open;o.m.sh.visible=!!o.open&&o!==ROOT;o.m.e.visible=o!==ROOT}
+    for(const o of old)if(!shown.includes(o)&&o.m)o.m.g.visible=false;
+    tagset();frame();if(calm.matches)step(1);dirty=true}
+
+  function step(k){let moving=false;
+    for(const o of shown){const m=o.m,g=m.g.position;for(let i=0;i<3;i++){const d=o.z[i]-m.now[i];if(Math.abs(d)>.002)moving=true;m.now[i]+=d*k}
+      const t=o.at;for(const[i,a]of['x','y','z'].entries()){const d=t[i]-g[a];if(Math.abs(d)>.002)moving=true;g[a]+=d*k}
+      for(const c of[m.m,m.hit,m.e,m.sh])c.scale.set(...m.now);
+      const od=m.goal-m.op;if(Math.abs(od)>.005)moving=true;m.op+=od*k;const mt=m.m.material;mt.opacity=m.op;mt.depthWrite=m.op>.6;
+      m.e.material.opacity=(o===sel?1:o.open?.35:.0)*Math.max(m.op,.3);m.e.material.color.set(o===sel?HOT:ink).convertSRGBToLinear()}
+    const d=N.decoder,op=d.m.op;rods.forEach((r,i)=>{const a=N.copy.m,b=N.mixer.m,x0=a.g.position.x+a.now[0]/2,x1=b.g.position.x-b.now[0]/2;
+      r.visible=x1>x0;const hy=d.m.now[1]/2+.35;r.position.set((x0+x1)/2,hy,-1.65+i*1.1);r.scale.set(Math.max(.01,x1-x0),.16,.16);r.material.opacity=Math.min(op,sel===ROOT||sel.id==='copy'||sel.id==='decoder'||sel.id==='mixer'?1:.35)});
+    if(focus){const dist=cam.position.distanceTo(ctl.target),nt=ctl.target.clone().lerp(focus.t,k),nd=dist+(focus.d-dist)*k,dir=V().subVectors(cam.position,ctl.target).normalize();if(!grabbed)dir.lerp(focus.dir,k).normalize();
+      ctl.target.copy(nt);cam.position.copy(nt).addScaledVector(dir,nd);
+      if(nt.distanceTo(focus.t)<.004*focus.d&&Math.abs(nd-focus.d)<.004*focus.d)focus=null;else moving=true}
+    route();return moving}
+
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();if(sel.at)frame();dirty=true};
+  const theme=()=>{ink=getComputedStyle(document.body).color;wires.material.color.set(ink).convertSRGBToLinear();dirty=true};
+  new ResizeObserver(size).observe(stage);new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+  ctl.addEventListener('change',()=>dirty=true);ctl.addEventListener('start',()=>{grabbed=true;focus=null});ctl.addEventListener('end',()=>grabbed=false);
+
+  /* clicking: innermost visible closed part under the pointer */
+  const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let down=null;
+  const pick=e=>{const b=R.domElement.getBoundingClientRect();mp.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2);ray.setFromCamera(mp,cam);
+    const h=ray.intersectObjects(shown.filter(o=>!o.open).map(o=>o.m.hit));return(h.find(i=>i.object.userData.o.m.op>.4)||h[0])?.object.userData.o};
+  R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+  R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const o=pick(e);if(o)go(o.id,true)});
+  R.domElement.addEventListener('pointermove',e=>{if(!e.buttons&&e.pointerType==='mouse')R.domElement.style.cursor=pick(e)?'pointer':''});
+  const fl=$('flow'),lab=()=>{fl.textContent=running?'Pause flow':'Play flow';fl.setAttribute('aria-pressed',running)};
+  fl.onclick=()=>{running=!running;lab();dirty=true};lab();
+
+  theme();size();refresh();step(1);
+  let last=performance.now(),clock=0,beat=0,busy=true;
+  function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;ctl.update();
+    if(busy||dirty||focus)busy=step(calm.matches?1:1-Math.exp(-dt*7));
+    if(running){clock+=dt;beat+=dt;if(beat>1.8){beat=0;for(const o of shown)if(!o.open&&o.m.op>.4)light(o)}}
+    if(running||busy||dirty){dots.visible=running;if(running)dot(clock);R.render(S,cam);putTags();dirty=false}}
+  requestAnimationFrame(loop);
+  return{refresh(){refresh();busy=true},reset(){const d=cam.position.distanceTo(ctl.target);cam.position.copy(ctl.target).addScaledVector(START,d)}};
+}
+}
+</script>
+</body>
+</html>
