@@ -1,0 +1,18 @@
+{
+  "name": "qwen4-35b-a3b-in-3d",
+  "version": "1.0.0",
+  "description": "Interactive 3D explorer of the Qwen4-35B-A3B neural network architecture",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Shekhar442/Qwen4-35B-A3B.git"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

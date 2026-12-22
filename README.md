@@ -8,10 +8,20 @@ An interactive 3D explorer of the Qwen4-35B-A3B neural network architecture. It 
 | --- | --- |
 | [`Qwen4-35B-A3B in 3D.html`](<Qwen4-35B-A3B in 3D.html>) | The application. HTML, CSS and JavaScript are all in one file, and all model content is embedded as data. |
 | [`Qwen4-35B-A3B in 3D.md`](<Qwen4-35B-A3B in 3D.md>) | A text export of the page captured in one UI state. It shows the title, the intro line, the "Layers 9–12" detail panel and the component tree. It is not a full description of the model. |
+| [`server.js`](server.js) | Minimal Node.js server (built-in `http` only) that serves the page at `/`. |
+| [`package.json`](package.json) | Node.js project manifest with the `start` script. |
 
 ## Running it
 
-Open the HTML file in a modern browser with WebGL. No build step or server is needed.
+Requires Node.js 18 or newer. There are no npm dependencies to install.
+
+```bash
+npm start
+```
+
+Then open http://localhost:3000. Set the `PORT` environment variable to use another port, for example `PORT=8080 npm start`.
+
+You can also open the HTML file directly in a modern browser with WebGL, without Node.js.
 
 The page loads three external resources from CDNs, so it needs network access on first load:
 
