@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/Qwen4-35B-A3B%20in%203D.html" }
+  ]
+}
