@@ -6,7 +6,7 @@ An interactive 3D explorer of the Qwen4-35B-A3B neural network architecture. It 
 
 | File | Description |
 | --- | --- |
-| [`Qwen4-35B-A3B in 3D.html`](<Qwen4-35B-A3B in 3D.html>) | The application. HTML, CSS and JavaScript are all in one file, and all model content is embedded as data. |
+| [`index.html`](index.html) | The application. HTML, CSS and JavaScript are all in one file, and all model content is embedded as data. |
 | [`Qwen4-35B-A3B in 3D.md`](<Qwen4-35B-A3B in 3D.md>) | A text export of the page captured in one UI state. It shows the title, the intro line, the "Layers 9–12" detail panel and the component tree. It is not a full description of the model. |
 | [`server.js`](server.js) | Minimal Node.js server (built-in `http` only) that serves the page at `/`. |
 | [`package.json`](package.json) | Node.js project manifest with the `start` script. |
@@ -86,7 +86,7 @@ Whole model → Token embedding → Copy to four streams → Layer 1 → its att
 
 ## How the page is built
 
-The script in [`Qwen4-35B-A3B in 3D.html`](<Qwen4-35B-A3B in 3D.html>) has these main parts:
+The script in [`index.html`](index.html) has these main parts:
 
 - **Content tree**: nodes are built with a `node(id, name, kind, {...})` helper. Each node holds a description (`x`), an optional formula (`e`), facts (`f`), a note on the picture (`p`), a picture key (`g`) and lazily created children (`c`). Factory functions (`gate`, `delta`, `qsa`, `moe`, `layer`, `block`, `inject`) build the repeated parts. `ROOT` is the whole model.
 - **Pictures**: each part is drawn as a set of boxes in a unit cube, defined in the `pics` table (`streams`, `matrix`, `experts`, `towers`, `image` and others). They are rendered with a `THREE.InstancedMesh`. Active experts and selected context groups are highlighted in orange (`#ff4f00`) and re-randomised every 1.8 s as an illustration. The page says these highlight patterns are illustrative.

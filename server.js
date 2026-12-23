@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 3000;
-const PAGE = path.join(__dirname, 'Qwen4-35B-A3B in 3D.html');
+const PAGE = path.join(__dirname, 'index.html');
 
 http
   .createServer((req, res) => {
